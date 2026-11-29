@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DukaanDost | Speak. Manage. Grow.</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+    <div class="brand">
+        <span class="brand-icon">D</span>
+        <div>
+            <h2>DukaanDost</h2>
+            <small>Speak. Manage. Grow.</small>
+        </div>
+    </div>
+    <span class="status">● Your shop assistant</span>
+</header>
+
+<main>
+    <section class="welcome">
+        <p class="eyebrow">YOUR BUSINESS, SIMPLIFIED</p>
+        <h1>Good day! 👋</h1>
+        <p>What happened in your shop today?</p>
+    </section>
+
+    <section class="voice-card">
+        <h2>Talk to DukaanDost</h2>
+        <p>Tell me about a sale or ask about your business.</p>
+
+        <select id="language">
+            <option value="hi-IN">हिन्दी</option>
+            <option value="en-IN">English</option>
+            <option value="or-IN">ଓଡ଼ିଆ</option>
+            <option value="bn-IN">বাংলা</option>
+        </select>
+
+        <button id="micButton" class="mic-button">
+            🎙
+        </button>
+
+        <p id="voiceStatus">Tap the microphone to speak</p>
+
+        <input id="manualInput"
+            placeholder="Or type: Sold 5 kg rice for ₹250">
+
+        <button id="processButton">Process message</button>
+
+        <p id="transcript"></p>
+    </section>
+
+    <section id="confirmation" class="confirmation hidden">
+        <h3>Confirm this transaction</h3>
+        <div id="saleDetails"></div>
+        <button id="confirmButton">Confirm sale</button>
+        <button id="cancelButton" class="secondary">Cancel</button>
+    </section>
+
+    <section class="stats">
+        <div class="stat-card">
+            <span>Today's sales</span>
+            <h2 id="totalSales">₹0</h2>
+        </div>
+
+        <div class="stat-card">
+            <span>Transactions</span>
+            <h2 id="transactionCount">0</h2>
+        </div>
+
+        <div class="stat-card">
+            <span>Inventory items</span>
+            <h2 id="inventoryCount">0</h2>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Recent transactions</h2>
+        <div id="transactions">
+            <p class="empty">No transactions yet.</p>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-heading">
+            <h2>Inventory</h2>
+            <button id="addItem">+ Add item</button>
+        </div>
+        <div id="inventory"></div>
+    </section>
+
+    <section class="panel">
+        <h2>Business insights</h2>
+        <p id="insights">Start recording sales to see your business insights.</p>
+        <button id="summaryButton">Get daily summary</button>
+    </section>
+</main>
+
+<footer>
+    <p>DukaanDost — Built to empower small businesses.</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
