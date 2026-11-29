@@ -25,7 +25,7 @@ to help small Indian businesses manage everyday operations.
 
 Clone the repository:
 
-git clone YOUR_GITHUB_REPOSITORY_URL
+git clone https://github.com/Jignesh4758ss/DukaanDost
 
 cd dukaandost
 
