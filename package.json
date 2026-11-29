@@ -1,0 +1,12 @@
+{
+  "name": "dukaandost",
+  "version": "1.0.0",
+  "description": "Voice-first AI business assistant for small businesses",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
