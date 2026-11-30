@@ -10,13 +10,18 @@ const STORAGE_KEYS = {
 
 let pendingSale = null;
 let recognition = null;
+let isListening = false;
 
 // ==========================================
-// STORAGE
+// STORAGE FUNCTIONS
 // ==========================================
 
 function getSales() {
-    return JSON.parse(localStorage.getItem(STORAGE_KEYS.sales) || "[]");
+    try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEYS.sales)) || [];
+    } catch {
+        return [];
+    }
 }
 
 function saveSales(sales) {
@@ -24,7 +29,11 @@ function saveSales(sales) {
 }
 
 function getInventory() {
-    return JSON.parse(localStorage.getItem(STORAGE_KEYS.inventory) || "[]");
+    try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEYS.inventory)) || [];
+    } catch {
+        return [];
+    }
 }
 
 function saveInventory(inventory) {
@@ -36,42 +45,29 @@ function saveInventory(inventory) {
 // ==========================================
 
 const numberWords = {
-    zero: 0,
-    one: 1,
-    two: 2,
-    three: 3,
-    four: 4,
-    five: 5,
-    six: 6,
-    seven: 7,
-    eight: 8,
-    nine: 9,
-    ten: 10,
-    eleven: 11,
-    twelve: 12,
-    fifteen: 15,
-    twenty: 20,
-    thirty: 30,
-    forty: 40,
-    fifty: 50,
-    hundred: 100,
-    thousand: 1000
+    zero: 0, one: 1, two: 2, three: 3,
+    four: 4, five: 5, six: 6, seven: 7,
+    eight: 8, nine: 9, ten: 10,
+    eleven: 11, twelve: 12,
+    fifteen: 15, twenty: 20,
+    thirty: 30, forty: 40, fifty: 50
 };
 
 function convertNumberWords(text) {
     return text.replace(
-        /\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|hundred|thousand)\b/gi,
+        /\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty)\b/gi,
         word => numberWords[word.toLowerCase()]
     );
 }
 
 // ==========================================
-// TEXT NORMALIZATION
+// NORMALIZE SPEECH
 // ==========================================
 
 function normalizeText(text) {
     return convertNumberWords(
-        text.toLowerCase()
+        String(text)
+            .toLowerCase()
             .replace(/₹/g, " rs ")
             .replace(/\brupees\b/g, " rs ")
             .replace(/\brupee\b/g, " rs ")
@@ -83,7 +79,8 @@ function normalizeText(text) {
 }
 
 // ==========================================
-// SALE PARSER - QUANTITY AND PRICE SEPARATED
+// SALE PARSER
+// QUANTITY AND PRICE ARE SEPARATE
 // ==========================================
 
 function parseSale(text) {
@@ -91,32 +88,25 @@ function parseSale(text) {
 
     const input = normalizeText(text);
 
-    // Match quantity and its unit
     const quantityRegex =
         /\b(\d+(?:\.\d+)?)\s*(kilograms?|kgs?|kg|grams?|gms?|gm|g|litres?|liters?|l|millilitres?|milliliters?|ml|packets?|pieces?|pcs?|boxes?|bottles?|dozens?)\b/i;
 
     const quantityMatch = input.match(quantityRegex);
 
-    if (!quantityMatch) {
-        return null;
-    }
+    if (!quantityMatch) return null;
 
-    const quantity = parseFloat(quantityMatch[1]);
+    const quantity = Number(quantityMatch[1]);
     const unit = quantityMatch[2].toLowerCase();
 
-    // Price must appear after "for" or a currency marker.
     const priceRegex =
         /\bfor\s+(?:rs\s*)?(\d+(?:\.\d{1,2})?)\b|\brs\s*(\d+(?:\.\d{1,2})?)\b/i;
 
     const priceMatch = input.match(priceRegex);
 
-    if (!priceMatch) {
-        return null;
-    }
+    if (!priceMatch) return null;
 
-    const amount = parseFloat(priceMatch[1] || priceMatch[2]);
+    const amount = Number(priceMatch[1] || priceMatch[2]);
 
-    // Extract product name between quantity and price
     const productStart =
         quantityMatch.index + quantityMatch[0].length;
 
@@ -145,94 +135,135 @@ function parseSale(text) {
 }
 
 // ==========================================
-// VOICE RECOGNITION
+// VOICE STATUS
+// ==========================================
+
+function updateVoiceStatus(message) {
+    const status = document.getElementById("voiceStatus");
+
+    if (status) {
+        status.textContent = message;
+    }
+
+    console.log("DukaanDost:", message);
+}
+
+// ==========================================
+// MICROPHONE FUNCTION
 // ==========================================
 
 function startVoiceRecognition() {
+
+    console.log("Microphone button clicked");
+
     const SpeechRecognition =
         window.SpeechRecognition ||
         window.webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
-        alert("Voice recognition is not supported. Please use Google Chrome.");
+        alert(
+            "Voice recognition is unavailable in this browser. " +
+            "Please open DukaanDost in Google Chrome."
+        );
         return;
     }
 
-    recognition = new SpeechRecognition();
-
-    const languageElement =
-        document.getElementById("languageSelect");
-
-    recognition.lang = languageElement
-        ? languageElement.value
-        : "en-IN";
-
-    recognition.continuous = false;
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-
-    recognition.onstart = () => {
-        updateVoiceStatus("🎤 Listening...");
-    };
-
-    recognition.onresult = (event) => {
-        const transcript =
-            event.results[0][0].transcript;
-
-        const input =
-            document.getElementById("voiceInput");
-
-        if (input) {
-            input.value = transcript;
-        }
-
-        updateVoiceStatus("Processing...");
-        processSale(transcript);
-    };
-
-    recognition.onerror = (event) => {
-        console.error("Microphone error:", event.error);
-
-        updateVoiceStatus("Microphone error");
-
-        alert("Microphone error: " + event.error);
-    };
-
-    recognition.onend = () => {
-        updateVoiceStatus("Ready");
-    };
+    if (isListening && recognition) {
+        recognition.stop();
+        return;
+    }
 
     try {
+        recognition = new SpeechRecognition();
+
+        const languageElement =
+            document.getElementById("languageSelect");
+
+        recognition.lang =
+            languageElement?.value || "en-IN";
+
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+
+        recognition.onstart = function () {
+            isListening = true;
+            updateVoiceStatus("🎤 Listening...");
+        };
+
+        recognition.onresult = function (event) {
+
+            const transcript =
+                event.results[0][0].transcript;
+
+            console.log("Recognized:", transcript);
+
+            const input =
+                document.getElementById("voiceInput");
+
+            if (input) {
+                input.value = transcript;
+            }
+
+            updateVoiceStatus("Processing...");
+
+            processSale(transcript);
+        };
+
+        recognition.onerror = function (event) {
+
+            console.error("Speech error:", event.error);
+
+            isListening = false;
+
+            updateVoiceStatus("Microphone error: " + event.error);
+
+            if (event.error === "not-allowed") {
+                alert("Please allow microphone permission in Chrome.");
+            } else if (event.error === "no-speech") {
+                alert("No speech detected. Please try speaking again.");
+            } else {
+                alert("Voice recognition error: " + event.error);
+            }
+        };
+
+        recognition.onend = function () {
+            isListening = false;
+
+            if (!pendingSale) {
+                updateVoiceStatus("Ready");
+            }
+        };
+
         recognition.start();
+
     } catch (error) {
-        console.error(error);
-        alert("Could not start microphone. Please try again.");
+
+        isListening = false;
+
+        console.error("Microphone start failed:", error);
+
+        updateVoiceStatus("Could not start microphone");
+
+        alert("Could not start microphone. Please reload and try again.");
     }
 }
-// ==========================================
-// VOICE STATUS
-// ==========================================
 
-function updateVoiceStatus(message) {
-    const status =
-        document.getElementById("voiceStatus");
-
-    if (status) {
-        status.textContent = message;
-    }
-}
+// Make function accessible to HTML onclick buttons too.
+window.startVoiceRecognition = startVoiceRecognition;
 
 // ==========================================
 // PROCESS SALE
 // ==========================================
 
 function processSale(text) {
+
     const sale = parseSale(text);
 
     if (!sale) {
         alert(
-            "Could not understand the transaction.\n\n" +
-            "Example: Sold 3 kg sugar for 200 rupees."
+            "I could not understand the sale.\n\n" +
+            "Try: Sold 3 kg sugar for 200 rupees."
         );
         return;
     }
@@ -243,22 +274,22 @@ function processSale(text) {
 }
 
 // ==========================================
-// CONFIRMATION SCREEN
+// CONFIRMATION
 // ==========================================
 
 function showConfirmation(sale) {
+
     const confirmation =
         document.getElementById("confirmation");
 
-    if (!confirmation) {
-        alert(
-            `Confirm Sale:\n\n` +
-            `Product: ${sale.product}\n` +
-            `Quantity: ${sale.quantity} ${sale.unit}\n` +
-            `Amount: ₹${sale.amount}`
-        );
+    const message =
+        `Product: ${sale.product}\n` +
+        `Quantity: ${sale.quantity} ${sale.unit}\n` +
+        `Selling Amount: ₹${sale.amount}`;
 
-        if (confirm("Save this transaction?")) {
+    if (!confirmation) {
+
+        if (confirm(message + "\n\nSave this sale?")) {
             confirmSale();
         } else {
             cancelSale();
@@ -270,34 +301,36 @@ function showConfirmation(sale) {
     confirmation.innerHTML = `
         <h3>Confirm Transaction</h3>
 
-        <p><strong>Product:</strong> ${escapeHTML(sale.product)}</p>
+        <p>Product: ${escapeHTML(sale.product)}</p>
 
-        <p><strong>Quantity:</strong>
-        ${sale.quantity} ${escapeHTML(sale.unit)}</p>
+        <p>Quantity: ${sale.quantity} ${escapeHTML(sale.unit)}</p>
 
-        <p><strong>Selling Amount:</strong>
-        ₹${sale.amount.toFixed(2)}</p>
+        <p>Selling Amount: ₹${sale.amount.toFixed(2)}</p>
 
-        <button id="confirmSaleBtn">Confirm Sale</button>
-        <button id="cancelSaleBtn">Cancel</button>
+        <button type="button" id="confirmSaleBtn">
+            Confirm Sale
+        </button>
+
+        <button type="button" id="cancelSaleBtn">
+            Cancel
+        </button>
     `;
 
     confirmation.style.display = "block";
 
-    document
-        .getElementById("confirmSaleBtn")
+    document.getElementById("confirmSaleBtn")
         .addEventListener("click", confirmSale);
 
-    document
-        .getElementById("cancelSaleBtn")
+    document.getElementById("cancelSaleBtn")
         .addEventListener("click", cancelSale);
 }
 
 // ==========================================
-// SAVE CONFIRMED SALE
+// CONFIRM SALE
 // ==========================================
 
 function confirmSale() {
+
     if (!pendingSale) return;
 
     const sales = getSales();
@@ -308,7 +341,7 @@ function confirmSale() {
         quantity: pendingSale.quantity,
         unit: pendingSale.unit,
 
-        // IMPORTANT: Revenue uses selling amount, not quantity.
+        // Revenue must use amount, NOT quantity.
         amount: pendingSale.amount,
 
         date: new Date().toISOString()
@@ -324,6 +357,8 @@ function confirmSale() {
 
     renderDashboard();
 
+    updateVoiceStatus("Sale recorded successfully!");
+
     alert("Sale recorded successfully!");
 }
 
@@ -334,9 +369,11 @@ function confirmSale() {
 function cancelSale() {
     pendingSale = null;
     hideConfirmation();
+    updateVoiceStatus("Ready");
 }
 
 function hideConfirmation() {
+
     const confirmation =
         document.getElementById("confirmation");
 
@@ -347,22 +384,24 @@ function hideConfirmation() {
 }
 
 // ==========================================
-// INVENTORY UPDATE
+// INVENTORY
 // ==========================================
 
 function updateInventoryAfterSale(sale) {
+
     const inventory = getInventory();
 
-    const product = inventory.find(
-        item =>
-            item.name.toLowerCase() ===
+    const item = inventory.find(
+        product =>
+            product.name.toLowerCase() ===
             sale.product.toLowerCase()
     );
 
-    if (product && product.unit === sale.unit) {
-        product.stock = Math.max(
+    if (item && item.unit === sale.unit) {
+
+        item.stock = Math.max(
             0,
-            Number(product.stock) - sale.quantity
+            Number(item.stock) - sale.quantity
         );
 
         saveInventory(inventory);
@@ -371,21 +410,17 @@ function updateInventoryAfterSale(sale) {
     renderInventory();
 }
 
-// ==========================================
-// ADD INVENTORY ITEM
-// ==========================================
-
 function addInventoryItem(name, stock, unit, threshold = 5) {
+
     if (!name || !unit || Number(stock) < 0) {
-        alert("Please enter valid inventory details.");
+        alert("Enter valid inventory details.");
         return;
     }
 
     const inventory = getInventory();
 
     const existing = inventory.find(
-        item =>
-            item.name.toLowerCase() === name.toLowerCase()
+        item => item.name.toLowerCase() === name.toLowerCase()
     );
 
     if (existing) {
@@ -408,10 +443,11 @@ function addInventoryItem(name, stock, unit, threshold = 5) {
 }
 
 // ==========================================
-// INVENTORY DISPLAY
+// DISPLAY INVENTORY
 // ==========================================
 
 function renderInventory() {
+
     const container =
         document.getElementById("inventoryList");
 
@@ -425,15 +461,23 @@ function renderInventory() {
     }
 
     container.innerHTML = inventory.map(item => `
+
         <div class="inventory-item">
+
             <strong>${escapeHTML(item.name)}</strong>
-            <span>${item.stock} ${escapeHTML(item.unit)}</span>
+
+            <span>
+                ${item.stock} ${escapeHTML(item.unit)}
+            </span>
+
             ${
                 item.stock <= item.threshold
                     ? '<span class="low-stock">Low Stock</span>'
-                    : ""
+                    : ''
             }
+
         </div>
+
     `).join("");
 }
 
@@ -442,6 +486,7 @@ function renderInventory() {
 // ==========================================
 
 function renderDashboard() {
+
     const sales = getSales();
 
     const today = new Date().toDateString();
@@ -451,25 +496,30 @@ function renderDashboard() {
             new Date(sale.date).toDateString() === today
     );
 
-    const totalRevenue = todaySales.reduce(
+    const revenue = todaySales.reduce(
         (total, sale) => total + Number(sale.amount),
         0
     );
 
-    setText("todaySales", `₹${totalRevenue.toFixed(2)}`);
+    setText("todaySales", "₹" + revenue.toFixed(2));
+
     setText("totalTransactions", todaySales.length);
+
     setText("totalProducts", getInventory().length);
 
     renderTransactions(todaySales);
+
     renderInventory();
+
     renderDailySummary(todaySales);
 }
 
 // ==========================================
-// TRANSACTIONS DISPLAY
+// TRANSACTIONS
 // ==========================================
 
 function renderTransactions(sales) {
+
     const container =
         document.getElementById("transactionsList");
 
@@ -480,20 +530,23 @@ function renderTransactions(sales) {
         return;
     }
 
-    container.innerHTML = sales
-        .slice()
-        .reverse()
-        .map(sale => `
-            <div class="transaction-item">
-                <strong>${escapeHTML(sale.product)}</strong>
+    container.innerHTML = sales.slice().reverse().map(sale => `
 
-                <span>
-                    ${sale.quantity} ${escapeHTML(sale.unit)}
-                </span>
+        <div class="transaction-item">
 
-                <strong>₹${Number(sale.amount).toFixed(2)}</strong>
-            </div>
-        `).join("");
+            <strong>${escapeHTML(sale.product)}</strong>
+
+            <span>
+                ${sale.quantity} ${escapeHTML(sale.unit)}
+            </span>
+
+            <strong>
+                ₹${Number(sale.amount).toFixed(2)}
+            </strong>
+
+        </div>
+
+    `).join("");
 }
 
 // ==========================================
@@ -501,6 +554,7 @@ function renderTransactions(sales) {
 // ==========================================
 
 function renderDailySummary(sales) {
+
     const container =
         document.getElementById("dailySummary");
 
@@ -519,10 +573,28 @@ function renderDailySummary(sales) {
 }
 
 // ==========================================
-// HELPERS
+// MANUAL ENTRY
+// ==========================================
+
+function submitManualSale() {
+
+    const input =
+        document.getElementById("voiceInput");
+
+    if (!input || !input.value.trim()) {
+        alert("Please enter a sale.");
+        return;
+    }
+
+    processSale(input.value);
+}
+
+// ==========================================
+// HELPER FUNCTIONS
 // ==========================================
 
 function setText(id, value) {
+
     const element = document.getElementById(id);
 
     if (element) {
@@ -531,6 +603,7 @@ function setText(id, value) {
 }
 
 function escapeHTML(value) {
+
     return String(value).replace(/[&<>"']/g, char => ({
         "&": "&amp;",
         "<": "&lt;",
@@ -541,61 +614,75 @@ function escapeHTML(value) {
 }
 
 // ==========================================
-// MANUAL SALE ENTRY
+// INITIALIZE APP
 // ==========================================
 
-function submitManualSale() {
-    const input =
-        document.getElementById("voiceInput");
+function initializeDukaanDost() {
 
-    if (!input || !input.value.trim()) {
-        alert("Please enter a transaction.");
-        return;
-    }
+    console.log("DukaanDost initialized");
 
-    processSale(input.value);
-}
+    // Support multiple possible microphone button IDs.
+    const micButtons = document.querySelectorAll(
+        "#voiceButton, #micButton, #voiceBtn, #startVoiceBtn, #recordButton, [data-action='voice']"
+    );
 
-// ==========================================
-// EVENT LISTENERS
-// ==========================================
+    micButtons.forEach(button => {
 
-document.addEventListener("DOMContentLoaded", function () {
+        button.addEventListener("click", function (event) {
 
-    const voiceButton =
-        document.getElementById("voiceButton");
+            event.preventDefault();
 
-    if (voiceButton) {
-        voiceButton.addEventListener(
-            "click",
-            startVoiceRecognition
-        );
-    }
+            startVoiceRecognition();
+
+        });
+
+    });
 
     const submitButton =
         document.getElementById("submitSale");
 
     if (submitButton) {
-        submitButton.addEventListener(
-            "click",
-            submitManualSale
-        );
+        submitButton.addEventListener("click", submitManualSale);
     }
 
     const inventoryButton =
         document.getElementById("addInventory");
 
     if (inventoryButton) {
+
         inventoryButton.addEventListener("click", function () {
 
-            const name = document.getElementById("productName")?.value;
-            const stock = document.getElementById("productStock")?.value;
-            const unit = document.getElementById("productUnit")?.value;
+            const name =
+                document.getElementById("productName")?.value;
+
+            const stock =
+                document.getElementById("productStock")?.value;
+
+            const unit =
+                document.getElementById("productUnit")?.value;
+
             const threshold =
                 document.getElementById("lowStockThreshold")?.value || 5;
 
             addInventoryItem(name, stock, unit, threshold);
+
         });
     }
 
     renderDashboard();
+
+    updateVoiceStatus("Ready");
+
+    console.log("Microphone buttons found:", micButtons.length);
+}
+
+// Works whether this script loads before or after DOMContentLoaded.
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initializeDukaanDost);
+} else {
+    initializeDukaanDost();
+}
+
+// ==========================================
+// END
+// ==========================================
