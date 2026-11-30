@@ -154,7 +154,7 @@ function startVoiceRecognition() {
         window.webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
-        alert("Voice recognition is not supported in this browser. Please try Chrome.");
+        alert("Voice recognition is not supported. Please use Google Chrome.");
         return;
     }
 
@@ -169,40 +169,46 @@ function startVoiceRecognition() {
 
     recognition.continuous = false;
     recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
 
-    recognition.onstart = function () {
-        updateVoiceStatus("Listening...");
+    recognition.onstart = () => {
+        updateVoiceStatus("🎤 Listening...");
     };
 
-    recognition.onresult = function (event) {
+    recognition.onresult = (event) => {
         const transcript =
             event.results[0][0].transcript;
 
-        const inputElement =
+        const input =
             document.getElementById("voiceInput");
 
-        if (inputElement) {
-            inputElement.value = transcript;
+        if (input) {
+            input.value = transcript;
         }
 
         updateVoiceStatus("Processing...");
-
         processSale(transcript);
     };
 
-    recognition.onerror = function (event) {
-        updateVoiceStatus("Voice recognition error");
+    recognition.onerror = (event) => {
+        console.error("Microphone error:", event.error);
 
-        console.error("Voice error:", event.error);
+        updateVoiceStatus("Microphone error");
+
+        alert("Microphone error: " + event.error);
     };
 
-    recognition.onend = function () {
+    recognition.onend = () => {
         updateVoiceStatus("Ready");
     };
 
-    recognition.start();
+    try {
+        recognition.start();
+    } catch (error) {
+        console.error(error);
+        alert("Could not start microphone. Please try again.");
+    }
 }
-
 // ==========================================
 // VOICE STATUS
 // ==========================================
