@@ -1,106 +1,321 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>DukaanDost | Speak. Manage. Grow.</title>
+
     <link rel="stylesheet" href="style.css">
+
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #f4f8f5;
+            color: #183b2b;
+            font-family: Arial, sans-serif;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: auto;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            margin: 18px 0;
+            border-radius: 14px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+        }
+
+        h1, h2, h3 {
+            margin-top: 0;
+        }
+
+        .brand {
+            color: #13834d;
+        }
+
+        .tagline {
+            color: #66776d;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+        }
+
+        .stat {
+            background: #e9f6ee;
+            padding: 18px;
+            border-radius: 12px;
+        }
+
+        .stat h2 {
+            color: #13834d;
+            margin-bottom: 5px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border: 1px solid #d5e1d9;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 15px;
+        }
+
+        button {
+            padding: 12px 18px;
+            border: none;
+            border-radius: 8px;
+            background: #13834d;
+            color: white;
+            font-size: 15px;
+            cursor: pointer;
+            margin: 5px 3px;
+        }
+
+        button:hover {
+            background: #0c663a;
+        }
+
+        .mic-button {
+            width: 100%;
+            padding: 17px;
+            font-size: 18px;
+        }
+
+        .secondary {
+            background: #64776b;
+        }
+
+        .transaction-item,
+        .inventory-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 13px 5px;
+            border-bottom: 1px solid #e7eee9;
+            flex-wrap: wrap;
+        }
+
+        .low-stock {
+            color: #d97706;
+            font-weight: bold;
+        }
+
+        #confirmation {
+            display: none;
+            background: #eff9f1;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+        }
+
+        #voiceStatus {
+            text-align: center;
+            color: #13834d;
+            font-weight: bold;
+        }
+
+        .muted {
+            color: #718078;
+            font-size: 13px;
+        }
+    </style>
 </head>
+
 <body>
 
-<header>
-    <div class="brand">
-        <span class="brand-icon">D</span>
-        <div>
-            <h2>DukaanDost</h2>
-            <small>Speak. Manage. Grow.</small>
-        </div>
-    </div>
-    <span class="status">● Your shop assistant</span>
-</header>
+<div class="container">
 
-<main>
-    <section class="welcome">
-        <p class="eyebrow">YOUR BUSINESS, SIMPLIFIED</p>
-        <h1>Good day! 👋</h1>
-        <p>What happened in your shop today?</p>
+    <!-- HEADER -->
+
+    <header class="card">
+        <h1 class="brand">DukaanDost</h1>
+        <p class="tagline">Speak. Manage. Grow.</p>
+        <p>Your voice-powered business assistant.</p>
+    </header>
+
+
+    <!-- SALES DASHBOARD -->
+
+    <section class="card">
+
+        <h2>Business Dashboard</h2>
+
+        <div class="dashboard">
+
+            <div class="stat">
+                <p>Today's Sales</p>
+                <h2 id="todaySales">₹0.00</h2>
+            </div>
+
+            <div class="stat">
+                <p>Transactions</p>
+                <h2 id="totalTransactions">0</h2>
+            </div>
+
+            <div class="stat">
+                <p>Total Products</p>
+                <h2 id="totalProducts">0</h2>
+            </div>
+
+        </div>
+
     </section>
 
-    <section class="voice-card">
-        <h2>Talk to DukaanDost</h2>
-        <p>Tell me about a sale or ask about your business.</p>
 
-        <select id="language">
-            <option value="hi-IN">हिन्दी</option>
-            <option value="en-IN">English</option>
-            <option value="or-IN">ଓଡ଼ିଆ</option>
-            <option value="bn-IN">বাংলা</option>
+    <!-- VOICE SALES -->
+
+    <section class="card">
+
+        <h2>Record a Sale</h2>
+
+        <label for="languageSelect">Choose Language</label>
+
+        <select id="languageSelect">
+            <option value="en-IN">English (India)</option>
+            <option value="hi-IN">Hindi</option>
+            <option value="or-IN">Odia</option>
+            <option value="bn-IN">Bengali</option>
         </select>
 
-        <button id="micButton" class="mic-button">
-            🎙
+        <button
+            type="button"
+            id="voiceButton"
+            class="mic-button">
+
+            🎤 Tap to Speak
+
         </button>
 
-        <p id="voiceStatus">Tap the microphone to speak</p>
+        <p id="voiceStatus">Ready</p>
 
-        <input id="manualInput"
-            placeholder="Or type: Sold 5 kg rice for ₹250">
+        <p class="muted">
+            Example: Sold 3 kg sugar for 200 rupees.
+        </p>
 
-        <button id="processButton">Process message</button>
+        <h3>Or enter manually</h3>
 
-        <p id="transcript"></p>
+        <input
+            type="text"
+            id="voiceInput"
+            placeholder="Sold 3 kg sugar for 200 rupees">
+
+        <button
+            type="button"
+            id="submitSale">
+
+            Submit Sale
+
+        </button>
+
+        <div id="confirmation"></div>
+
     </section>
 
-    <section id="confirmation" class="confirmation hidden">
-        <h3>Confirm this transaction</h3>
-        <div id="saleDetails"></div>
-        <button id="confirmButton">Confirm sale</button>
-        <button id="cancelButton" class="secondary">Cancel</button>
-    </section>
 
-    <section class="stats">
-        <div class="stat-card">
-            <span>Today's sales</span>
-            <h2 id="totalSales">₹0</h2>
+    <!-- TRANSACTION HISTORY -->
+
+    <section class="card">
+
+        <h2>Recent Transactions</h2>
+
+        <div id="transactionsList">
+            <p>No transactions yet.</p>
         </div>
 
-        <div class="stat-card">
-            <span>Transactions</span>
-            <h2 id="transactionCount">0</h2>
-        </div>
-
-        <div class="stat-card">
-            <span>Inventory items</span>
-            <h2 id="inventoryCount">0</h2>
-        </div>
     </section>
 
-    <section class="panel">
-        <h2>Recent transactions</h2>
-        <div id="transactions">
-            <p class="empty">No transactions yet.</p>
+
+    <!-- INVENTORY -->
+
+    <section class="card">
+
+        <h2>Inventory Management</h2>
+
+        <h3>Add or Update Product</h3>
+
+        <input
+            type="text"
+            id="productName"
+            placeholder="Product name">
+
+        <input
+            type="number"
+            id="productStock"
+            placeholder="Available stock"
+            min="0"
+            step="any">
+
+        <select id="productUnit">
+            <option value="kg">Kilogram (kg)</option>
+            <option value="g">Gram (g)</option>
+            <option value="litres">Litre</option>
+            <option value="packets">Packets</option>
+            <option value="pieces">Pieces</option>
+            <option value="boxes">Boxes</option>
+            <option value="bottles">Bottles</option>
+        </select>
+
+        <input
+            type="number"
+            id="lowStockThreshold"
+            placeholder="Low stock alert level"
+            value="5"
+            min="0">
+
+        <button
+            type="button"
+            id="addInventory">
+
+            Add / Update Inventory
+
+        </button>
+
+        <h3>Available Products</h3>
+
+        <div id="inventoryList">
+            <p>No inventory items yet.</p>
         </div>
+
     </section>
 
-    <section class="panel">
-        <div class="panel-heading">
-            <h2>Inventory</h2>
-            <button id="addItem">+ Add item</button>
+
+    <!-- DAILY SUMMARY -->
+
+    <section class="card">
+
+        <div id="dailySummary">
+            <h3>Today's Business Summary</h3>
+            <p>No transactions yet.</p>
         </div>
-        <div id="inventory"></div>
+
     </section>
 
-    <section class="panel">
-        <h2>Business insights</h2>
-        <p id="insights">Start recording sales to see your business insights.</p>
-        <button id="summaryButton">Get daily summary</button>
-    </section>
-</main>
 
-<footer>
-    <p>DukaanDost — Built to empower small businesses.</p>
-</footer>
+    <!-- FOOTER -->
 
-<script src="app.js"></script>
+    <footer class="card">
+        <p class="muted">
+            DukaanDost — Making business management simpler.
+        </p>
+    </footer>
+
+</div>
+
+
+<!-- JAVASCRIPT -->
+
+<script src="app.js" defer></script>
+
 </body>
 </html>
